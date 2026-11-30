@@ -22,11 +22,11 @@ PDK_JOB_ARGUMENTS = {
 GF_ARGUMENTS = {
     'CIEL_VERSION': '3.1.0',
     'CIEL_REPO_COMMIT': 'e180507a4190462d65cdded4448eb4f7bd2f30fa',
-    'GF180_PDK_COMMIT': '792ef67037d74c8c51811eab3ce23cf793491296',
+    'GF180_PDK_COMMIT': '2fdf40d5736413bb321c31418462aefc17b919b8',
 }
 GF_TEMPLATE_REVISIONS = {
-    'commit': 'd99f6e1ba14e549e80d5d83e113fbd82ed37ed5c',
-    'librelaneCommit': '99148a9c1e648cdfdb9d7b772481af32e0dfbe8b',
+    'commit': '01a69b1d2581e11bb1fa3cdd433ccd70d85929be',
+    'librelaneCommit': '2221a87e7cebca6ce751e5f06125abef63c58c48',
     'pdkCommit': GF_ARGUMENTS['GF180_PDK_COMMIT'],
 }
 IHP_ARGUMENTS = {
@@ -50,6 +50,7 @@ class RepositoryContract(unittest.TestCase):
         expected_arguments = {**before['build']['arguments'], **PYTHON_ARGUMENTS,
                               **PDK_JOB_ARGUMENTS, **GF_ARGUMENTS, **IHP_ARGUMENTS,
                               **MODELGEN_ARGUMENTS,
+                              'MAGIC_REPO_COMMIT': '1d42dfcdf6cd91df7a59198477324c2ca78ba439',
                               'OPENVAF_REPO_URL': 'https://github.com/pascalkuthe/OpenVAF.git'}
         self.assertEqual(expected_arguments, after['build']['arguments'])
         self.assertEqual(after['librelaneTemplates'], {

@@ -34,3 +34,12 @@ assert 'ModuleNotFoundError' not in text, text[-12000:]
 assert 'Traceback' not in text, text[-12000:]
 PY
 pass "real GF precheck rejects multiple top-level cells ($run)"
+
+require_command librelane-template
+require_command tclsh
+WAFER_SPEF_TCL=$(librelane-template run gf "$run" python3 -c \
+    'from pathlib import Path; import librelane; print(Path(librelane.__file__).parent / "scripts/openroad/common/io.tcl")')
+WAFER_CHECK_SIZE="${LIBRELANE_TEMPLATES_ROOT:-/opt/librelane-templates}/src/gf-precheck/scripts/klayout/check_size.py"
+WAFER_SPEF_TCL="$WAFER_SPEF_TCL" WAFER_CHECK_SIZE="$WAFER_CHECK_SIZE" \
+    python3 -m unittest discover -s "$TEST_ROOT" -p test_wafer_space_patches.py -v
+pass 'wafer.space SPEF and forbidden/required layer regressions'

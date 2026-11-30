@@ -5,7 +5,7 @@ manifest=${1:?Usage: install-precheck.sh MANIFEST}
 root="${LIBRELANE_TEMPLATES_ROOT:-/opt/librelane-templates}"
 scripts=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 row=$(python3 "$scripts/precheck-pins.py" "$manifest")
-IFS=$'\t' read -r url commit librelane_commit pdk_commit ciel_version ciel_commit <<< "$row"
+IFS=$'\t' read -r url commit pdk_commit ciel_version <<< "$row"
 mkdir -p "$root"/{src,profiles,pdks,activate,metadata}
 root=$(realpath -- "$root")
 source_dir="$root/src/gf-precheck"
@@ -23,8 +23,8 @@ env -u BASH_ENV -u PYTHONPATH -u PYTHONHOME -u LD_LIBRARY_PATH \
     "$source_dir" --profile "$root/profiles/gf-precheck" --command true
 env -u BASH_ENV -u PYTHONPATH -u PYTHONHOME -u LD_LIBRARY_PATH \
     nix print-dev-env --offline "$root/profiles/gf-precheck" > "$root/activate/gf-precheck.sh"
-# Upstream's precheck Makefile still uses --pdk-family. Use Ciel 3.1.0's actual
-# interface directly, with all libraries; do not edit the upstream Makefile/lock.
+# Ciel is packaged by the locked LibreLane input. The precheck Makefile still
+# uses --pdk-family, so invoke Ciel directly with its current CLI.
 env -i HOME="$HOME" USER="${USER:-designer}" PATH=/usr/bin:/bin \
     /bin/bash --noprofile --norc -c '
         set -euo pipefail
@@ -32,13 +32,16 @@ env -i HOME="$HOME" USER="${USER:-designer}" PATH=/usr/bin:/bin \
         eval "${shellHook:-}"
         export PDK_ROOT="$2" PDK=gf180mcuD
         command -v ciel
+        version_pattern=${4//./\\.}
         version=$(ciel --version)
         printf "%s\n" "$version"
-        [[ $version =~ (^|[^0-9.])3\.1\.0([^0-9.]|$) ]] || { echo "Unexpected Ciel version" >&2; exit 1; }
+        [[ $version =~ (^|[^0-9.])$version_pattern([^0-9.]|$) ]] || { echo "Expected Ciel $4" >&2; exit 1; }
         ciel enable "$3" --pdk-root "$2" --pdk gf180mcuD --include-libraries all
         [[ -d "$2/gf180mcuD" ]]
-    ' precheck-install "$root/activate/gf-precheck.sh" "$root/pdks/gf-precheck" "$pdk_commit" \
+    ' precheck-install "$root/activate/gf-precheck.sh" "$root/pdks/gf-precheck" "$pdk_commit" "$ciel_version" \
     > "$root/metadata/gf-precheck.txt"
+# 1.8.1 duplicates layer 96/0 for two different forbidden layers.
+git -C "$source_dir" apply "$scripts/patches/precheck-layer-ids.patch"
 [[ $(sha256sum "$source_dir/flake.lock") == "$lock_hash" ]] || {
     echo 'Precheck lock changed during installation' >&2; exit 1;
 }

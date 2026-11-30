@@ -13,7 +13,7 @@ PY
 sak-pdk ihp-sg13g2
 original_ihp=$(readlink -f "$PDKPATH")
 sak-pdk gf180mcuD
-expected=792ef67037d74c8c51811eab3ce23cf793491296
+expected=2fdf40d5736413bb321c31418462aefc17b919b8
 test "${GF180_PDK_COMMIT:?missing installed GF revision}" = "$expected"
 resolved=$(readlink -f "$PDKPATH")
 [[ "$resolved" == "$PDK_ROOT/ciel/gf180mcu/versions/$expected/gf180mcuD" ]]
@@ -25,7 +25,14 @@ done
 python3 - <<'PY'
 import os
 from pathlib import Path
+import re
 root = Path(os.environ['PDKPATH'])
+for relative in ('magic/gf180mcuD.tech', 'netgen/gf180mcuD_setup.tcl'):
+    assert (root / 'libs.tech' / relative).stat().st_size > 0, relative
+config = (root / 'libs.tech/librelane/config.tcl').read_text()
+resistances = dict(re.findall(r'^dict set ::env\(LAYERS_RC\) "\*" (Metal\d+) res (\S+)', config, re.M))
+expected = {'Metal2': 0.225636, 'Metal3': 0.225636, 'Metal4': 0.225636, 'Metal5': 0.0585545}
+assert {layer: float(resistances[layer]) for layer in expected} == expected, resistances
 broken = [str(p) for p in root.rglob('*') if p.is_symlink() and not p.exists()]
 assert not broken, broken
 PY

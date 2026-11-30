@@ -27,7 +27,7 @@ ARG OPEN_PDKS_REPO_URL
 ARG OPEN_PDKS_REPO_COMMIT
 ARG OPEN_PDKS_NAME
 
-# Ciel 3.1.0 and wafer.space GF180 PDK used by template 1.6.0
+# Global Ciel 3.1.0 and wafer.space GF180 PDK used by template 1.6.1
 ARG CIEL_VERSION
 ARG CIEL_REPO_COMMIT
 ARG GF180_PDK_COMMIT
@@ -661,9 +661,11 @@ ENV HOME=/home/designer USER=designer
 SHELL ["/bin/bash", "-c"]
 
 # Install the manifest-pinned LibreLane revision using Nix
-RUN cd /opt/librelane && \
+RUN --mount=type=bind,source=images/librelane/patches,target=/patches \
+    cd /opt/librelane && \
+    git apply /patches/global-magic.patch && \
     source ~/.nix-profile/etc/profile.d/nix.sh && \
-    nix profile install . --extra-experimental-features "nix-command flakes"
+    nix profile install . --no-update-lock-file --extra-experimental-features "nix-command flakes"
 
 # Verify LibreLane installation
 RUN source ~/.nix-profile/etc/profile.d/nix.sh && \

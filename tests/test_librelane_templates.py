@@ -40,17 +40,17 @@ class LibreLaneTemplates(unittest.TestCase):
         self.assertEqual(pins['ihp'], baseline['librelaneTemplates']['ihp'])
         self.assertEqual(pins['gf'], {
             'url': 'https://github.com/wafer-space/gf180mcu-project-template',
-            'commit': 'd99f6e1ba14e549e80d5d83e113fbd82ed37ed5c',
-            'librelaneCommit': '99148a9c1e648cdfdb9d7b772481af32e0dfbe8b',
+            'commit': '01a69b1d2581e11bb1fa3cdd433ccd70d85929be',
+            'librelaneCommit': '2221a87e7cebca6ce751e5f06125abef63c58c48',
             'pdk': 'gf180mcuD',
-            'pdkCommit': '792ef67037d74c8c51811eab3ce23cf793491296',
+            'pdkCommit': '2fdf40d5736413bb321c31418462aefc17b919b8',
         })
 
-    def test_installer_materializes_precheck_and_checks_gf_ciel_without_touching_ihp(self):
+    def test_installer_materializes_precheck_and_scopes_librelane_override_to_gf(self):
         installer = (ROOT / 'images/librelane/install.sh').read_text()
         self.assertIn('install-precheck.sh', installer)
-        self.assertIn("if sys.argv[4] == 'gf':", installer)
-        self.assertIn("nodes['ciel']['locked']['rev']", installer)
+        self.assertRegex(installer, r'(?s)if \[\[ \$key == gf \]\]; then.*?--override-input librelane.*?fi')
+        self.assertIn('gf-macro-spef.patch', installer)
         self.assertIn('sha256sum', installer)
         overlay = (ROOT / 'images/librelane/Dockerfile').read_text()
         self.assertIn('images/librelane/gf180-precheck /usr/local/bin/gf180-precheck', overlay)
