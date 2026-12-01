@@ -3,6 +3,7 @@
 set -euo pipefail
 manifest=${1:?Usage: install.sh MANIFEST}
 root="${LIBRELANE_TEMPLATES_ROOT:-/opt/librelane-templates}"
+scripts=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p "$root"/{src,profiles,pdks,activate}
 cp "$manifest" "$root/manifest.json"
 source /home/designer/.nix-profile/etc/profile.d/nix.sh
@@ -23,20 +24,33 @@ for row in "${rows[@]}"; do
     git clone --no-checkout "$url" "$root/src/$key"
     git -C "$root/src/$key" checkout --detach "$commit"
     git -C "$root/src/$key" submodule update --init --recursive
-    python3 - "$root/src/$key" "$librelane_commit" "$pdk_commit" "$key" <<'PY'
-import json, pathlib, re, sys
+    librelane_uri=$(python3 - "$root/src/$key" "$librelane_commit" "$pdk_commit" "$key" <<'PY'
+import json, pathlib, re, sys, urllib.parse
 root = pathlib.Path(sys.argv[1])
 nodes = json.loads((root / 'flake.lock').read_text())['nodes']
-assert nodes['librelane']['locked']['rev'] == sys.argv[2]
-assert re.search(r'^PDK_COMMIT \?= (\w+)$', (root / 'Makefile').read_text(), re.M)[1] == sys.argv[3]
+locked = nodes['librelane']['locked']
+assert locked['rev'] == sys.argv[2]
+makefile = (root / 'Makefile').read_text()
+assert re.search(r'^PDK_COMMIT \?= (\w+)$', makefile, re.M)[1] == sys.argv[3]
 if sys.argv[4] == 'gf':
-    assert nodes['ciel']['locked']['rev'] == 'e180507a4190462d65cdded4448eb4f7bd2f30fa'
-    assert nodes['ciel']['original']['ref'] == '3.1.0'
-    assert '--include-libraries all' in (root / 'Makefile').read_text()
+    assert '--include-libraries all' in makefile
+    assert (locked['type'], locked['owner'], locked['repo']) == ('github', 'librelane', 'librelane')
+    print(f"github:librelane/librelane/{locked['rev']}?" + urllib.parse.urlencode({'narHash': locked['narHash']}))
 PY
+    )
     lock_hash=$(sha256sum "$root/src/$key/flake.lock")
+    flake_args=(--no-update-lock-file)
+    if [[ $key == gf ]]; then
+        # LibreLane #1075: patch only this Nix profile, not the upstream template or lock.
+        gf_source=$(mktemp -d)
+        trap 'rm -rf -- "$gf_source"' EXIT
+        pristine=$(nix flake prefetch --json "$librelane_uri" | python3 -c 'import json, sys; print(json.load(sys.stdin)["storePath"])')
+        cp -R --no-preserve=mode "$pristine/." "$gf_source/"
+        git -C "$gf_source" apply "$scripts/patches/gf-macro-spef.patch"
+        flake_args=(--no-write-lock-file --override-input librelane "path:$gf_source")
+    fi
     env -u BASH_ENV -u PYTHONPATH -u LD_LIBRARY_PATH \
-        nix develop --accept-flake-config --no-update-lock-file \
+        nix develop --accept-flake-config "${flake_args[@]}" \
         --max-jobs "${MAX_BUILD_JOBS:-2}" --cores "${MAX_BUILD_JOBS:-2}" \
         "$root/src/$key" --profile "$root/profiles/$key" --command true
     nix print-dev-env --offline "$root/profiles/$key" > "$root/activate/$key.sh"

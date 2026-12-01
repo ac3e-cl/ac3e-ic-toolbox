@@ -10,17 +10,18 @@ For template work, use `librelane-template`, which selects a separately recorded
 Nix development shell and PDK root. Do not combine these templates with the
 global LibreLane executable or the analog PDKs merely because the PDK names match.
 
-## GF180 update in 0.3.1
+## GF180 update in 0.4.2
 
-The GF target is the wafer.space 1.6.0 template
-(`d99f6e1ba14e549e80d5d83e113fbd82ed37ed5c`), private LibreLane
-`99148a9c1e648cdfdb9d7b772481af32e0dfbe8b` and PDK
-`792ef67037d74c8c51811eab3ce23cf793491296`. Its lock pins Ciel 3.1.0.
-Do not substitute global LibreLane for this environment or regenerate the lock.
-The global migration to Ciel does not change private roots or IHP pins.
-The [0.3.1 notes](release-0.3.1.md) list the gates, opt-in libraries and
-validation limits. Installing and running the planned precheck 1.7.4 require
-their own verification; a passing template does not establish either.
+The wafer.space [Project Template 1.6.1](https://github.com/wafer-space/gf180mcu-project-template/tree/1.6.1)
+and [Precheck 1.8.1](https://github.com/wafer-space/gf180mcu-precheck/tree/1.8.1)
+both use the GF180MCU-D artifact `2fdf40d5736413bb321c31418462aefc17b919b8`.
+Each upstream lock selects its own LibreLane revision and provides Ciel 3.3.0.
+The GF template profile patches single-corner `read_spef` calls to retain
+both top-level and macro parasitics ([LibreLane #1075](https://github.com/librelane/librelane/issues/1075)).
+Precheck rejects `ESD`, `FuseWindow_D`, and `POLYFUSE` and requires `GUARD_RING_MK`.
+The toolbox corrects the `FuseWindow_D` and `POLYFUSE` GDS layer IDs in 1.8.1.
+Upstream locks, private PDK roots, the global LibreLane pin, and the IHP pins
+are unchanged by these local patches.
 The historical results at the end of this document apply to previous images,
 **not to these new GF pins**.
 
@@ -97,13 +98,12 @@ the global toolchain:
 | GF flow | `/opt/librelane-templates/activate/gf.sh` | `/opt/librelane-templates/pdks/gf` |
 | GF precheck | `/opt/librelane-templates/activate/gf-precheck.sh` | `/opt/librelane-templates/pdks/gf-precheck` |
 
-Both select `PDK=gf180mcuD`; their private PDK revision is currently
-`792ef67037d74c8c51811eab3ce23cf793491296`. Do not override these roots with
-`/opt/pdks`: matching names/revisions do not make the environments interchangeable.
-For the wafer.space flow use the **GF environment's LibreLane**, pinned to
-`99148a9c1e648cdfdb9d7b772481af32e0dfbe8b`, not the default
-`/opt/ac3e-ic-toolbox/bin/librelane`. Identical version banners do not identify
-identical revisions or dependencies.
+Both select `PDK=gf180mcuD` at `2fdf40d5736413bb321c31418462aefc17b919b8`.
+Do not override these roots with `/opt/pdks`: matching names and revisions do
+not make the environments interchangeable. For the wafer.space flow use the
+**GF environment's LibreLane**, based on `2221a87e7cebca6ce751e5f06125abef63c58c48`
+with the SPEF patch, not the default `/opt/ac3e-ic-toolbox/bin/librelane` or
+`nix develop` from a template checkout (which would use unpatched LibreLane).
 
 Prefer the existing launcher for a project (it clears inherited Python/PDK
 settings, activates the recorded environment and selects the private PDK):

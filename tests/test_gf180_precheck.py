@@ -104,13 +104,22 @@ class PrecheckInstallation(unittest.TestCase):
             base = Path(tmp)
             source = base / 'upstream'
             source.mkdir()
-            pins = dict(url=str(source), version='1.7.4', commit='0' * 40,
+            pins = dict(url=str(source), version='1.8.1', commit='0' * 40,
                         librelaneCommit='1' * 40, pdk='gf180mcuD', pdkCommit='2' * 40,
-                        cielVersion='3.1.0', cielCommit='3' * 40)
-            lock = {'nodes': {'librelane': {'locked': {'rev': pins['librelaneCommit']},
-                                          'inputs': {'ciel': 'ciel'}},
-                              'ciel': {'locked': {'rev': pins['cielCommit']},
-                                       'original': {'ref': '3.1.0'}}}}
+                        cielVersion='3.3.0')
+            lock = {'nodes': {'librelane': {'locked': {'rev': pins['librelaneCommit']}}}}
+            layers = source / 'scripts/klayout/check_size.py'
+            layers.parent.mkdir(parents=True)
+            # Only the exact hunk context is needed by git apply in this fixture.
+            message = 'Layer \'FuseWindow_D\' is not part of the wafers.space process stack.'
+            layers.write_text('\n'.join([
+                '        {', '            "layer": pya.LayerInfo(96, 0, "FuseWindow_D"),',
+                '            "forbidden": True,', '            "required": False,',
+                f'            "message": "{message}",', '        },',
+                '        {', '            "layer": pya.LayerInfo(96, 0, "POLYFUSE"),',
+                '            "forbidden": True,', '            "required": False,',
+                f'            "message": "{message}",', '        },', '',
+            ]))
             lock_text = json.dumps(lock)
             (source / 'flake.lock').write_text(lock_text)
             (source / 'Makefile').write_text('PDK_COMMIT ?= ' + pins['pdkCommit'] + '\n')
@@ -134,7 +143,7 @@ class PrecheckInstallation(unittest.TestCase):
             ciel = tools / 'ciel'
             ciel.write_text('#!/usr/bin/python3\nimport json, os, pathlib, sys\n'
                             f'with open({str(log)!r}, "a") as f: f.write(json.dumps(["ciel"]+sys.argv[1:])+"\\n")\n'
-                            'if sys.argv[1] == "--version": print("ciel, version 3.1.0")\n'
+                            'if sys.argv[1] == "--version": print("ciel, version 3.3.0")\n'
                             'else:\n'
                             ' assert "PYTHONPATH" not in os.environ\n'
                             ' root=pathlib.Path(sys.argv[sys.argv.index("--pdk-root")+1])\n'
@@ -159,27 +168,25 @@ class PrecheckInstallation(unittest.TestCase):
 
     def test_pins_validator_checks_private_lock_and_rejects_mismatches(self):
         validator = ROOT / 'images/librelane/precheck-pins.py'
-        pins = dict(url='https://github.com/wafer-space/gf180mcu-precheck', version='1.7.4',
-                    commit='9b4e7dab6af073d02b81ecc368069540d2f67db9',
-                    librelaneCommit='99148a9c1e648cdfdb9d7b772481af32e0dfbe8b',
-                    pdk='gf180mcuD', pdkCommit='792ef67037d74c8c51811eab3ce23cf793491296',
-                    cielVersion='3.1.0', cielCommit='e180507a4190462d65cdded4448eb4f7bd2f30fa')
+        pins = json.loads((ROOT / 'manifest.json').read_text())['librelanePrechecks']['gf']
+        self.assertEqual(pins['version'], '1.8.1')
+        self.assertEqual(pins['commit'], '493be696a6573dc3ff0431f2c5eca061cdbe3733')
+        self.assertEqual(pins['librelaneCommit'], '525d3b4ae4c61a4eda5da53f46055296c446418d')
+        self.assertEqual(pins['cielVersion'], '3.3.0')
+        self.assertEqual(pins['pdkCommit'], '2fdf40d5736413bb321c31418462aefc17b919b8')
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             manifest = base / 'manifest.json'
             manifest.write_text(json.dumps({'librelanePrechecks': {'gf': pins}}))
-            lock = {'nodes': {'librelane': {'locked': {'rev': pins['librelaneCommit']},
-                                          'inputs': {'ciel': 'ciel'}},
-                              'ciel': {'locked': {'rev': pins['cielCommit']},
-                                       'original': {'ref': pins['cielVersion']}}}}
+            lock = {'nodes': {'librelane': {'locked': {'rev': pins['librelaneCommit']}}}}
             (base / 'flake.lock').write_text(json.dumps(lock))
             (base / 'Makefile').write_text('PDK_COMMIT ?= ' + pins['pdkCommit'] + '\n')
             command = ['python3', str(validator), str(manifest), str(base)]
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip().split('\t'), [pins[k] for k in
-                             ['url', 'commit', 'librelaneCommit', 'pdkCommit', 'cielVersion', 'cielCommit']])
-            for field in ['librelaneCommit', 'pdkCommit', 'cielCommit']:
+                             ['url', 'commit', 'pdkCommit', 'cielVersion']])
+            for field in ['librelaneCommit', 'pdkCommit']:
                 with self.subTest(field=field):
                     changed = dict(pins, **{field: '0' * 40})
                     manifest.write_text(json.dumps({'librelanePrechecks': {'gf': changed}}))

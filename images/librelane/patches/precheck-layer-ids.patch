@@ -1,0 +1,17 @@
+diff --git a/scripts/klayout/check_size.py b/scripts/klayout/check_size.py
+--- a/scripts/klayout/check_size.py
++++ b/scripts/klayout/check_size.py
+@@ -66,3 +66,3 @@ def check_top(
+         {
+-            "layer": pya.LayerInfo(96, 0, "FuseWindow_D"),
++            "layer": pya.LayerInfo(96, 1, "FuseWindow_D"),
+             "forbidden": True,
+@@ -72,6 +72,6 @@ def check_top(
+         {
+-            "layer": pya.LayerInfo(96, 0, "POLYFUSE"),
++            "layer": pya.LayerInfo(220, 0, "POLYFUSE"),
+             "forbidden": True,
+             "required": False,
+-            "message": "Layer 'FuseWindow_D' is not part of the wafers.space process stack.",
++            "message": "Layer 'POLYFUSE' is not part of the wafers.space process stack.",
+         },
