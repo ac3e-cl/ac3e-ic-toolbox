@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "version": "0.4.2"
+    "version": "0.4.3"
   },
   "image": {
     "registry": "docker.io",
@@ -18,20 +18,20 @@
     },
     "gf": {
       "url": "https://github.com/wafer-space/gf180mcu-project-template",
-      "commit": "01a69b1d2581e11bb1fa3cdd433ccd70d85929be",
-      "librelaneCommit": "2221a87e7cebca6ce751e5f06125abef63c58c48",
+      "commit": "64eb55cdb1455d970d25f417206f8b1a102a71e8",
+      "librelaneCommit": "d6d652bb63ce6623bced2d0af418b4969e2da1d3",
       "pdk": "gf180mcuD",
-      "pdkCommit": "2fdf40d5736413bb321c31418462aefc17b919b8"
+      "pdkCommit": "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74"
     }
   },
   "librelanePrechecks": {
     "gf": {
       "url": "https://github.com/wafer-space/gf180mcu-precheck",
-      "version": "1.8.1",
-      "commit": "493be696a6573dc3ff0431f2c5eca061cdbe3733",
-      "librelaneCommit": "525d3b4ae4c61a4eda5da53f46055296c446418d",
+      "version": "1.8.2",
+      "commit": "2b68a0be44a27d319cd87eb17259a815968503af",
+      "librelaneCommit": "d6d652bb63ce6623bced2d0af418b4969e2da1d3",
       "pdk": "gf180mcuD",
-      "pdkCommit": "2fdf40d5736413bb321c31418462aefc17b919b8",
+      "pdkCommit": "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74",
       "cielVersion": "3.3.0"
     }
   },
@@ -44,7 +44,7 @@
       "PDK_BUILD_JOBS": "1",
       "CIEL_VERSION": "3.1.0",
       "CIEL_REPO_COMMIT": "e180507a4190462d65cdded4448eb4f7bd2f30fa",
-      "GF180_PDK_COMMIT": "2fdf40d5736413bb321c31418462aefc17b919b8",
+      "GF180_PDK_COMMIT": "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74",
       "PYTHON_VERSION": "3.11.18",
       "PYTHON_SOURCE_SHA256": "9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
       "NGSPICE_REPO_URL": "https://github.com/danchitnis/ngspice-sf-mirror",

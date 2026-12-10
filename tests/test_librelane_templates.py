@@ -40,17 +40,18 @@ class LibreLaneTemplates(unittest.TestCase):
         self.assertEqual(pins['ihp'], baseline['librelaneTemplates']['ihp'])
         self.assertEqual(pins['gf'], {
             'url': 'https://github.com/wafer-space/gf180mcu-project-template',
-            'commit': '01a69b1d2581e11bb1fa3cdd433ccd70d85929be',
-            'librelaneCommit': '2221a87e7cebca6ce751e5f06125abef63c58c48',
+            'commit': '64eb55cdb1455d970d25f417206f8b1a102a71e8',
+            'librelaneCommit': 'd6d652bb63ce6623bced2d0af418b4969e2da1d3',
             'pdk': 'gf180mcuD',
-            'pdkCommit': '2fdf40d5736413bb321c31418462aefc17b919b8',
+            'pdkCommit': '90e033ba34bd5ee3091c8ea0d61c04c5f038fd74',
         })
 
-    def test_installer_materializes_precheck_and_scopes_librelane_override_to_gf(self):
+    def test_installer_materializes_precheck_and_uses_upstream_template_locks(self):
         installer = (ROOT / 'images/librelane/install.sh').read_text()
         self.assertIn('install-precheck.sh', installer)
-        self.assertRegex(installer, r'(?s)if \[\[ \$key == gf \]\]; then.*?--override-input librelane.*?fi')
-        self.assertIn('gf-macro-spef.patch', installer)
+        self.assertIn('--no-update-lock-file', installer)
+        self.assertNotIn('--override-input', installer)
+        self.assertNotIn('gf-macro-spef.patch', installer)
         self.assertIn('sha256sum', installer)
         overlay = (ROOT / 'images/librelane/Dockerfile').read_text()
         self.assertIn('images/librelane/gf180-precheck /usr/local/bin/gf180-precheck', overlay)

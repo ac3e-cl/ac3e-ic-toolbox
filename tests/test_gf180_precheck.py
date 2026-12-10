@@ -104,7 +104,7 @@ class PrecheckInstallation(unittest.TestCase):
             base = Path(tmp)
             source = base / 'upstream'
             source.mkdir()
-            pins = dict(url=str(source), version='1.8.1', commit='0' * 40,
+            pins = dict(url=str(source), version='1.8.2', commit='0' * 40,
                         librelaneCommit='1' * 40, pdk='gf180mcuD', pdkCommit='2' * 40,
                         cielVersion='3.3.0')
             lock = {'nodes': {'librelane': {'locked': {'rev': pins['librelaneCommit']}}}}
@@ -169,11 +169,11 @@ class PrecheckInstallation(unittest.TestCase):
     def test_pins_validator_checks_private_lock_and_rejects_mismatches(self):
         validator = ROOT / 'images/librelane/precheck-pins.py'
         pins = json.loads((ROOT / 'manifest.json').read_text())['librelanePrechecks']['gf']
-        self.assertEqual(pins['version'], '1.8.1')
-        self.assertEqual(pins['commit'], '493be696a6573dc3ff0431f2c5eca061cdbe3733')
-        self.assertEqual(pins['librelaneCommit'], '525d3b4ae4c61a4eda5da53f46055296c446418d')
+        self.assertEqual(pins['version'], '1.8.2')
+        self.assertEqual(pins['commit'], '2b68a0be44a27d319cd87eb17259a815968503af')
+        self.assertEqual(pins['librelaneCommit'], 'd6d652bb63ce6623bced2d0af418b4969e2da1d3')
         self.assertEqual(pins['cielVersion'], '3.3.0')
-        self.assertEqual(pins['pdkCommit'], '2fdf40d5736413bb321c31418462aefc17b919b8')
+        self.assertEqual(pins['pdkCommit'], '90e033ba34bd5ee3091c8ea0d61c04c5f038fd74')
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             manifest = base / 'manifest.json'
